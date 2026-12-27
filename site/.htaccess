@@ -1,0 +1,6 @@
+<IfModule mod_headers.c>
+  <FilesMatch "\.html$">
+    Header set X-Cache-Enabled "False"
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>

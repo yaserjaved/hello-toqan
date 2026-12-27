@@ -1,0 +1,10 @@
+node_modules
+__pycache__
+*.log
+.DS_Store
+# private
+deploy.sh
+# working files
+art/contact.png
+site/img/share.jpg
+shots

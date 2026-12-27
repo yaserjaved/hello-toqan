@@ -1,0 +1,11 @@
+// Does the whole canal scene (canal, tabs, result) fit on one screen? node art/fit.mjs <out> [url]
+import http from 'http'; import fs from 'fs'; import path from 'path';
+import {chromium} from 'playwright'; 
+const out=process.argv[2],root=path.resolve(import.meta.dirname,'../site');
+const T={'.html':'text/html','.css':'text/css','.js':'text/javascript','.webp':'image/webp','.woff2':'font/woff2'};
+const srv=http.createServer((q,r)=>{const f=path.join(root,q.url=='/'?'index.html':q.url.split('?')[0]);fs.readFile(f,(e,d)=>{r.writeHead(e?404:200,{'content-type':T[path.extname(f)]||'text/plain'});r.end(d)})}).listen(0);
+const base=process.argv[3]||`http://127.0.0.1:${srv.address().port}/`,b=await chromium.launch();
+await Promise.all([[1920,1080],[1440,900],[1366,768],[1280,720],[1024,768],[820,1180],[430,932],[390,844],[375,667],[360,640],[844,390]].map(async([w,h])=>{const p=await b.newPage({viewport:{width:w,height:h}});p.on('pageerror',e=>console.log(w,e.message));await p.goto(base,{waitUntil:'networkidle'});
+ const m=()=>p.evaluate(()=>{const n=document.querySelector('.nav,#nav').getBoundingClientRect().height,a=document.querySelector('.scene').getBoundingClientRect(),t=document.querySelector('#test h2').getBoundingClientRect();return{nav:Math.round(n),scene:Math.round(a.height),room:Math.round(innerHeight-n),withHead:Math.round(a.bottom-t.top)}});
+ const l=[JSON.stringify(await m())];await p.evaluate(()=>{const n=document.querySelector('#nav').getBoundingClientRect().height,s=document.querySelector('.scene'),t=document.querySelector('#test h2').getBoundingClientRect(),r=s.getBoundingClientRect();const top=r.bottom-t.top+n+20<innerHeight?t.top:r.top;scrollTo({top:scrollY+top-n-10,behavior:'instant'})});await p.waitForTimeout(700);await p.screenshot({path:`${out}/${w}-fit0.png`});
+ for(let i=0;i<3;i++){const y=await p.evaluate(()=>scrollY);{const r=await p.locator("#open").boundingBox();await p.mouse.click(r.x+r.width/2,r.y+r.height/2)}await p.waitForTimeout(3200);const s=await m();l.push(s.scene+(await p.evaluate(()=>scrollY)-y?' MOVED':''));if(i==1)await p.screenshot({path:`${out}/${w}-fit2.png`});}console.log(w+'x'+h,l.join(' | '));}));await b.close();srv.close();
